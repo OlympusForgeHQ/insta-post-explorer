@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FeatureCollection, Point } from "geojson";
+import { X } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, StyleSpecification } from "maplibre-gl";
 
 import { PLACE_CATEGORY_GROUPS } from "@/lib/places/categories";
@@ -57,6 +58,19 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
     : false;
+}
+
+const LOCATION_LOCALE = {
+  "GeolocateControl.FindMyLocation": "Centrer sur ma position",
+  "GeolocateControl.LocationNotAvailable": "Position indisponible",
+};
+
+const LOCATION_PERMISSION_DENIED = 1;
+
+function locationErrorMessage(code: number): string {
+  return code === LOCATION_PERMISSION_DENIED
+    ? "Localisation refusée. Autorisez-la dans les réglages du navigateur, puis rechargez la page."
+    : "Position introuvable pour le moment. Vérifiez que la localisation est activée sur votre appareil.";
 }
 
 const PRECISION_COLOR: Record<string, string> = {
@@ -222,6 +236,7 @@ export function PlacesMap({
   const hoveredPlaceIdRef = useRef<string | null>(null);
   const renderRef = useRef<() => void>(() => undefined);
   const [readyMap, setReadyMap] = useState<MapLibreMap | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
   // Approximate locations are discovered through the Zones list. Only the
   // selected extent needs a geographic mesh, even with hundreds of results.
   const selectedAreas = useMemo(() => places.filter(place => place.id === selectedId && place.precision === "APPROXIMATE"), [places, selectedId]);
@@ -290,6 +305,7 @@ export function PlacesMap({
         center: [10, 30],
         zoom: 1.4,
         renderWorldCopies: false,
+        locale: LOCATION_LOCALE,
         dragRotate: vector,
         pitchWithRotate: vector,
         touchPitch: vector,
@@ -316,6 +332,17 @@ export function PlacesMap({
       // The compass is only useful once the map can actually be rotated; it is
       // also the way back to north, so it ships with rotation or not at all.
       map.addControl(new maplibre.NavigationControl({ showCompass: vector }), "top-right");
+      // The position is only requested on click and never leaves the browser.
+      // Panning releases the camera; the next click centers on the user again.
+      const geolocate = new maplibre.GeolocateControl({
+        positionOptions: { enableHighAccuracy: true, timeout: 15_000 },
+        fitBoundsOptions: { maxZoom: 15 },
+        trackUserLocation: true,
+      });
+      geolocate.on("trackuserlocationstart", () => setLocationError(null));
+      geolocate.on("geolocate", () => setLocationError(null));
+      geolocate.on("error", ({ code }) => setLocationError(locationErrorMessage(code)));
+      map.addControl(geolocate, "bottom-right");
       if (typeof ResizeObserver !== "undefined") {
         resizeObserver = new ResizeObserver(() => {
           map.resize();
@@ -575,6 +602,14 @@ export function PlacesMap({
       />
       {readyMap ? (
         <PlacesMapPreviews map={readyMap} places={places} selectedId={selectedId} onSelect={onSelect} onOpenPost={onOpenPost} onHover={onHover} />
+      ) : null}
+      {locationError ? (
+        <div className="places-location-error" role="alert">
+          <span>{locationError}</span>
+          <button type="button" className="places-icon-button" aria-label="Fermer le message" onClick={() => setLocationError(null)}>
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
       ) : null}
       {!vector && !tileUrl && textureAttribution ? (
         <p className="places-globe-attribution">{textureAttribution}</p>
