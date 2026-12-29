@@ -86,6 +86,11 @@ no provider, key or remote tile request is needed.
   precision and post count. It is informative and does not capture the pointer.
 - **Click a marker or a list row** → the detail sheet opens, the marker is
   selected, and the URL carries `placeId`.
+- **Center on my position** → the bottom-right button (MapLibre `GeolocateControl`)
+  requests the browser position on click only, shows it with its accuracy circle and
+  follows it. Panning releases the camera; the next click centers again, and a click
+  while following turns tracking off. The position stays in the browser: it is never
+  sent to the server, stored or put in the URL. A refusal shows a dismissible message.
 - **Keyboard** → the map path is one tab stop followed by an arrow-key roving list of
   selectable buttons, so selection does not depend on pointer access to a canvas layer.
 - **Detail sheet** → precision (with the approximation radius), confirmation

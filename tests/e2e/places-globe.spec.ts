@@ -592,6 +592,49 @@ test.describe("globe Places continu", () => {
     await expect(page.getByRole("dialog", { name: "Détail de Terrasse Santorin" })).toBeVisible();
   });
 
+  test("centre la carte sur la position GPS et y revient après un déplacement", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 45.764, longitude: 4.8357, accuracy: 30 });
+    await prepareMapCapture(page);
+    await page.goto("/places");
+    await waitForMap(page);
+    await waitForInitialViewport(page);
+
+    const distanceFromUser = () => page.evaluate(() => {
+      const map = (window as MapWindow).__placesMap!;
+      const { lat, lng } = map.getCenter();
+      return map.isMoving() ? Infinity : Math.hypot(lat - 45.764, lng - 4.8357);
+    });
+    const locate = page.getByRole("button", { name: "Centrer sur ma position" });
+    await expect(page.locator(".maplibregl-user-location-dot")).toHaveCount(0);
+    await locate.click();
+    await expect.poll(distanceFromUser, { timeout: 15_000 }).toBeLessThan(0.001);
+    await expect(page.locator(".maplibregl-user-location-dot")).toBeVisible();
+
+    await page.evaluate(() => (window as MapWindow).__placesMap!.jumpTo({ center: [2.35, 48.85], zoom: 12 }));
+    await expect.poll(distanceFromUser).toBeGreaterThan(1);
+    await locate.click();
+    await expect.poll(distanceFromUser, { timeout: 15_000 }).toBeLessThan(0.001);
+  });
+
+  test("explique un refus de localisation sans bloquer la carte", async ({ page }) => {
+    // Headless Chromium leaves the permission prompt pending, so answer it here.
+    await page.addInitScript(() => {
+      navigator.geolocation.watchPosition = (_success, error) => {
+        setTimeout(() => error?.({ code: 1, message: "denied" } as GeolocationPositionError), 0);
+        return 1;
+      };
+    });
+    await prepareMapCapture(page);
+    await page.goto("/places");
+    await waitForMap(page);
+    await page.getByRole("button", { name: "Centrer sur ma position" }).click();
+    const message = page.locator(".places-location-error");
+    await expect(message).toContainText("Localisation refusée");
+    await message.getByRole("button", { name: "Fermer le message" }).click();
+    await expect(message).toHaveCount(0);
+  });
+
   test("garde le globe permanent utilisable au toucher @mobile @mobile-only", async ({ page }) => {
     await prepareMapCapture(page);
     await page.goto("/places");
