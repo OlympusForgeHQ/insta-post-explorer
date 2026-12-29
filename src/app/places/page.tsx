@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 
 // Server Component: it calls the server services directly (no internal HTTP loop
 // to /api/v1) and hands the client explorer everything it needs in one pass.
-// The owner capped Places at ~1000 canonical places, so the whole set is loaded
+// The owner capped Places at 3000 canonical places, so the whole set is loaded
 // once and filtered in the browser.
 
 type PageProps = {

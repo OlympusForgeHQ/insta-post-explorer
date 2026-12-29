@@ -140,7 +140,7 @@ it("opens every filtered zone in the shared drawer and restores the list without
   expect(within(drawer).getByRole("heading")).toHaveFocus();
   expect(within(drawer).getAllByRole("button").length).toBe(4);
   expect(within(drawer).queryByRole("button", { name: /Nobu Dubai/ })).not.toBeInTheDocument();
-  expect(within(drawer).getByText(/1 000 lieux les plus récents/)).toBeVisible();
+  expect(within(drawer).getByText(/3 000 lieux les plus récents/)).toBeVisible();
   expect(input).toHaveValue("");
 
   const list = within(drawer).getByRole("list");
@@ -175,6 +175,20 @@ it("opens every filtered zone in the shared drawer and restores the list without
   drawer = screen.getByRole("complementary", { name: "Zones approximatives" });
   expect(within(drawer).getByRole("button", { name: /^Voyage en Italie/ })).toBeVisible();
   expect(input).toHaveValue("Italie");
+});
+
+it("adds list rows on scroll so every place stays reachable", () => {
+  state.webgl = "unsupported";
+  const places = Array.from({ length: 450 }, (_, index) => ({ ...PLACES[0], id: `many-${index}`, displayName: `Lieu ${index}` }));
+  renderExplorer("map", { places, q: "", placeId: null });
+  fireEvent.click(screen.getByRole("button", { name: "Liste" }));
+  const drawer = screen.getByRole("complementary", { name: "Liste des lieux" });
+  const list = within(drawer).getByRole("list");
+  expect(within(drawer).getByRole("heading")).toHaveTextContent("450 lieux");
+  for (const count of [200, 400, 450]) {
+    expect(list.querySelectorAll("[data-place-id]")).toHaveLength(count);
+    fireEvent.scroll(list);
+  }
 });
 
 it("preserves valid initial and restored place links while applying their filters", async () => {

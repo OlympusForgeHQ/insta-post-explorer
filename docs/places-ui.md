@@ -27,11 +27,11 @@ Rules honored:
 
 ## 2. Data loading
 
-The owner capped Places at **under ~1000 canonical places**, so the page loads the
+The owner capped Places at **3000 canonical places** (raised from 1000 on 2026-12-29), so the page loads the
 whole owner-scoped set once (`loadPlacesMapView`) and filters it in the browser.
 There is deliberately **no bbox/viewport querying and no map pagination**; that
 complexity is not warranted at this volume and would need a reviewed API
-extension. `PLACES_MAP_MAX` (1000) is a safety cap, not a pagination scheme: when
+extension. `PLACES_MAP_MAX` (3000) is a safety cap, not a pagination scheme: when
 it trips, the page says so rather than silently showing a partial map.
 
 `loadPlacesMapView` returns what the public list DTO does not carry but the map
@@ -91,6 +91,8 @@ no provider, key or remote tile request is needed.
   follows it. Panning releases the camera; the next click centers again, and a click
   while following turns tracking off. The position stays in the browser: it is never
   sent to the server, stored or put in the URL. A refusal shows a dismissible message.
+- **List** → rows are mounted 200 at a time as the reader scrolls, so opening it
+  stays responsive at the 3000-place cap; its count always covers every result.
 - **Keyboard** → the map path is one tab stop followed by an arrow-key roving list of
   selectable buttons, so selection does not depend on pointer access to a canvas layer.
 - **Detail sheet** → precision (with the approximation radius), confirmation
