@@ -5,6 +5,7 @@ import { entityNamesAgree } from "@/lib/places/scoring";
 import { canonicalPlacesTheme, type PlacesEligibleTheme } from "@/lib/places/eligibility";
 import { groupForRawCategory, type PlaceCategoryGroupKey } from "@/lib/places/categories";
 import type { PlacePrecisionDto, PlaceReviewStatusDto } from "@/contracts/api/places";
+import { PLACES_MAP_MAX } from "@/features/places/map-limit";
 import { prisma } from "@/server/db";
 import { activePlaceWhere } from "@/server/places/visibility";
 
@@ -13,12 +14,10 @@ import { activePlaceWhere } from "@/server/places/visibility";
 // the API list exposes — the canonical source themes of the linked posts and one
 // preview thumbnail for the hover callout — in a single query.
 //
-// The owner decided Places stays under ~1000 active places, so the whole set
+// The owner raised the cap to 3000 active places on 2026-12-29, so the set
 // is loaded once and filtered in the browser: no viewport/bbox querying, no map
-// pagination. MAX_PLACES is a safety cap, not a pagination scheme; when it trips
+// pagination. PLACES_MAP_MAX is a safety cap, not a pagination scheme; when it trips
 // the UI says so instead of silently showing a partial map.
-
-export const PLACES_MAP_MAX = 1_000;
 
 const AREA_LEVELS = ["building", "street", "venue", "district", "city"] as const;
 const MISSING_AREA_DETAILS = ["venue_identity", "unit", "floor", "street_number", "street_address", "business_address", "position_in_host"] as const;

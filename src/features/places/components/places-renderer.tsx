@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef } from "react";
+import { memo, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { Globe2, MapPin } from "lucide-react";
 
@@ -71,7 +71,8 @@ export function PlacesRenderer({
   );
 }
 
-export function PlacesMapA11yList({
+// Memoized: opening a panel must not re-render one button per place.
+export const PlacesMapA11yList = memo(function PlacesMapA11yList({
   places,
   selectedId,
   onSelect,
@@ -127,7 +128,7 @@ export function PlacesMapA11yList({
       ))}
     </div>
   );
-}
+});
 
 function CapabilityProbing({ globe }: { globe: boolean }) {
   return (
