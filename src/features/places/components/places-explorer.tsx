@@ -9,6 +9,7 @@ import { BarChart3, Check, CircleDashed, ListFilter, MapPin, Search, SlidersHori
 import { PLACE_CATEGORY_GROUPS } from "@/lib/places/categories";
 import { PLACES_ELIGIBLE_THEMES } from "@/lib/places/eligibility";
 import { isWebGlUsable } from "@/lib/places/webgl";
+import { PLACES_MAP_MAX_LABEL } from "@/features/places/map-limit";
 import { usePrefersReducedMotion, useWebGlSupport } from "@/features/places/capabilities";
 import type { PlacesStatsDto } from "@/contracts/api/places";
 import type { PlacesMapItem } from "@/server/places/map-view";
@@ -65,6 +66,11 @@ export type PlacesExplorerProps = {
   textureAttribution: string;
 };
 
+// Mounting every row at once freezes phones near the map cap. Render a page of
+// rows and add the next one as the reader approaches the end of the list.
+const LIST_PAGE_SIZE = 200;
+const LIST_GROW_DISTANCE_PX = 1_200;
+
 export function PlacesExplorer({
   places,
   stats,
@@ -92,6 +98,8 @@ export function PlacesExplorer({
   const drawerHeadingRef = useRef<HTMLHeadingElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const listScrollRef = useRef({ all: 0, zones: 0 });
+  // Kept per list so reopening one can restore its scroll position.
+  const [listLimits, setListLimits] = useState({ all: LIST_PAGE_SIZE, zones: LIST_PAGE_SIZE });
   const detailReturnFocusRef = useRef<HTMLElement | null>(null);
   const detailFallbackFocusRef = useRef<HTMLElement | null>(null);
   const [hover, setHover] = useState<{ place: PlacesMapItem; x: number; y: number } | null>(null);
@@ -249,6 +257,13 @@ export function PlacesExplorer({
     setListOpen(false);
     drawerTriggerRef.current?.focus({ preventScroll: true });
   }, []);
+
+  const handleListScroll = (list: HTMLUListElement) => {
+    listScrollRef.current[listMode] = list.scrollTop;
+    if (listLimits[listMode] >= listedPlaces.length) return;
+    if (list.scrollHeight - list.scrollTop - list.clientHeight > LIST_GROW_DISTANCE_PX) return;
+    setListLimits(current => ({ ...current, [listMode]: listLimits[listMode] + LIST_PAGE_SIZE }));
+  };
 
   const toggleList = (mode: "all" | "zones", trigger: HTMLElement) => {
     if (listOpen && listMode === mode) { closeList(); return; }
@@ -479,9 +494,9 @@ export function PlacesExplorer({
                 <X size={15} aria-hidden="true" />
               </button>
             </header>
-            {truncated ? <p className="places-drawer-caption">Parmi les 1 000 lieux les plus récents chargés.</p> : null}
-            <ul ref={listRef} className="places-list" onScroll={event => { listScrollRef.current[listMode] = event.currentTarget.scrollTop; }}>
-              {listedPlaces.map((place) => (
+            {truncated ? <p className="places-drawer-caption">Parmi les {PLACES_MAP_MAX_LABEL} lieux les plus récents chargés.</p> : null}
+            <ul ref={listRef} className="places-list" onScroll={event => handleListScroll(event.currentTarget)}>
+              {listedPlaces.slice(0, listLimits[listMode]).map((place) => (
                 <li key={place.id}>
                   <button
                     type="button"
@@ -544,7 +559,7 @@ export function PlacesExplorer({
       <div className="places-summary">
         <div className="places-summary-count" role="status">
           <span><strong>{visible.length}</strong> lieu{visible.length > 1 ? "x" : ""}</span>
-          {truncated ? <span className="places-truncated">Parmi les 1 000 plus récents</span> : <span className="places-summary-caption">À explorer sur la carte</span>}
+          {truncated ? <span className="places-truncated">Parmi les {PLACES_MAP_MAX_LABEL} plus récents</span> : <span className="places-summary-caption">À explorer sur la carte</span>}
         </div>
         <div className="places-summary-actions">
           <button type="button" className={cn("places-footer-button places-zones-button", listOpen && listMode === "zones" && "is-active")}
