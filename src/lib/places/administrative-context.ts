@@ -122,6 +122,11 @@ export function tokyoSpecialWardParentLabels(countryCode:string|null,state:strin
 }
 
 export function administrativeRegionMatches(region:string,resolved:ResolvedPlaceCandidate):boolean {
+  if (resolved.countryCode === "US" && foldForSearch(region) === "floride") {
+    const states = [resolved.region, resolved.administrativeLabels?.state].filter(Boolean);
+    return (!resolved.subdivisionCode || resolved.subdivisionCode === "US-FL") && states.length > 0 &&
+      states.every(state => ["florida", "floride", "fl"].includes(foldForSearch(state!)));
+  }
   const prefecture=resolved.countryCode==='JP'?japanesePrefectureName(region):null;
   if(prefecture){
     const states=[resolved.region,resolved.administrativeLabels?.state];

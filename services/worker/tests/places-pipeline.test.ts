@@ -19,7 +19,7 @@ it('records the current upstream model while retaining the private inference ali
  try{
   const analyze=createPlacesAnalyzer({origin:'https://app.test',apiKey:'test',hermesUrl:'http://127.0.0.1:8645/v1',hermesKey:'test',tempRoot:'/tmp',python:'/unused',transcribeScript:'/unused',modelCache:'/unused'},()=>{});
   const result=await analyze({input:{post_id:'post',input_hash:'hash',caption:'No recommended place'},media:[],outputSchema,categoryRules:'Only owner categories'},'/tmp',new AbortController().signal);
-  expect(result).toMatchObject({model:'deepseek/deepseek-v4.1-flash-1017',candidates:[],media:[],usage:{inputTokens:20,outputTokens:10}});
+  expect(result).toMatchObject({model:'deepseek/deepseek-v4.1-flash-1214',candidates:[],media:[],usage:{inputTokens:20,outputTokens:10}});
  }finally{request.mockRestore();}
 });
 it('rejects injected authoritative fields and categories outside the server schema',()=>{

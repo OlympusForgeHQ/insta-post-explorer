@@ -4,7 +4,7 @@ const translated={decision:'TRANSLATED' as const,sourceLanguages:['es'],translat
 describe('Caption translation contract',()=>{
  it('accepts current and historical inference provenance while rejecting unrelated models',()=>{
   const result={...translated,usage:{inputTokens:10,outputTokens:5},elapsedMs:10};
-  for(const model of ['deepseek/deepseek-v4.1-flash-1017','deepseek/deepseek-v4.1-flash'])expect(translationResultSchema.parse({...result,model}).model).toBe(model);
+  for(const model of ['deepseek/deepseek-v4.1-flash-1214','deepseek/deepseek-v4.1-flash-1017','deepseek/deepseek-v4.1-flash'])expect(translationResultSchema.parse({...result,model}).model).toBe(model);
   expect(translationResultSchema.safeParse({...result,model:'other/model'}).success).toBe(false);
  });
  it.each([

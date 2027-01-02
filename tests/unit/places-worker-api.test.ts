@@ -40,7 +40,7 @@ it('returns a transient response when an identical completion is still owned by 
   try{
     const {POST}=await import('@/app/api/v1/places/worker/route');
     const response=await POST(new Request('http://localhost/api/v1/places/worker',{method:'POST',headers:{Authorization:'Bearer worker','Content-Type':'application/json'},body:JSON.stringify({
-      action:'complete',jobId:'job',leaseToken:'00000000-0000-4000-8000-000000000000',result:{candidates:[],media:[],model:'deepseek/deepseek-v4.1-flash-1017',usage:{inputTokens:0,outputTokens:0},elapsedMs:0},
+      action:'complete',jobId:'job',leaseToken:'00000000-0000-4000-8000-000000000000',result:{candidates:[],media:[],model:'deepseek/deepseek-v4.1-flash-1214',usage:{inputTokens:0,outputTokens:0},elapsedMs:0},
     })}));
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({error:{code:'SERVICE_UNAVAILABLE'}});
