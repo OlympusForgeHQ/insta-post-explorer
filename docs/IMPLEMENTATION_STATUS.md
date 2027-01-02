@@ -1,5 +1,12 @@
 # Implementation Status
 
+## Restaurant names and DeepSeek Flash 1214 — 2 January 2027
+
+Local validation only. Policy `provider-context-v17` checks restaurant names
+against independent caption and sign evidence, and recognises the French
+state name Floride. OpenRouter text and vision now target Flash 1214.
+See [checks and rollout](changes/2027-01-02-places-flash-1214.md).
+
 ## Hyphenated provider names — 23 November 2026
 
 Policy `provider-context-v16` lets a hyphen in a provider name match a space in

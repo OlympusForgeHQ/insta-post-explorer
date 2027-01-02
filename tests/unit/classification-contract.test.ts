@@ -3,7 +3,7 @@ import {classificationResultSchema,classificationCommandSchema} from '@/lib/clas
 const valid={status:'SUCCEEDED',mainTheme:'Sucré',tags:['Chocolat','Brownie','Dessert protéiné'],reason:'The dessert recipe contains chocolate',media:[{mediaId:'m1',kind:'IMAGE',durationMs:null,frameCount:1,audio:'not_applicable'}],model:'deepseek/deepseek-v4.1-flash',usage:{inputTokens:50,outputTokens:30},elapsedMs:100};
 describe('Classification contract',()=>{
  it('accepts current and historical inference provenance while rejecting unrelated models',()=>{
-  for(const model of ['deepseek/deepseek-v4.1-flash-1017','deepseek/deepseek-v4.1-flash'])expect(classificationResultSchema.parse({...valid,model}).model).toBe(model);
+  for(const model of ['deepseek/deepseek-v4.1-flash-1214','deepseek/deepseek-v4.1-flash-1017','deepseek/deepseek-v4.1-flash'])expect(classificationResultSchema.parse({...valid,model}).model).toBe(model);
   expect(classificationResultSchema.safeParse({...valid,model:'other/model'}).success).toBe(false);
  });
  it('accepts complete sixty-minute coverage and a ninety-minute job, while rejecting larger results',()=>{
