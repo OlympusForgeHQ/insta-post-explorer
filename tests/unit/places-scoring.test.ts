@@ -45,6 +45,24 @@ function input(c: Partial<PlaceCandidate>, r: Partial<ResolvedPlaceCandidate>): 
 }
 
 describe("scoreResolvedCandidate", () => {
+  it('requires independently evidenced short and extended restaurant names in the same city',()=>{
+    const short='Toothsome Chocolate Emporium';
+    const name=short+' & Savory Feast Kitchen';
+    const pair=input({name,city:'Orlando',region:'Floride',country:'États-Unis',evidence:[
+      {type:'CAPTION',excerpt:'Bienvenue à Orlando, dans ce restaurant qui s’appelle '+short+' !'},
+      {type:'VIDEO_OCR',excerpt:'VISIT THE FAMOUS '+name.toUpperCase()}]},
+      {city:'Orlando',region:'Florida',countryCode:'US',country:'United States',providerName:short,providerRank:null});
+    expect(decidePlaceResolution(pair).precision).toBe('PROBABLE');
+    for(const changed of [
+      {...pair,resolved:{...pair.resolved,city:'Hollywood'}},
+      {...pair,resolved:{...pair.resolved,region:'California'}},
+      {...pair,resolved:{...pair.resolved,category:'commercial'}},
+      {...pair,resolved:{...pair.resolved,providerRank:0}},
+      {...pair,resolved:{...pair.resolved,providerName:'Toothsome Chocolate'}},
+      {...pair,candidate:{...pair.candidate,evidence:pair.candidate.evidence!.slice(0,1)}},
+      {...pair,candidate:{...pair.candidate,evidence:pair.candidate.evidence!.map(e=>e.type==='CAPTION'?{...e,excerpt:name}:e)}},
+    ])expect(decidePlaceResolution(changed).precision).toBe('UNKNOWN');
+  });
   it.each([
     ['Pizzeria 321 Forni','321 Forni',true],
     ['Pizzeria 321 Forni','321 Forni Restaurant',true],

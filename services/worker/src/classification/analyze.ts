@@ -24,6 +24,6 @@ export function createClassificationAnalyzer(config:PlacesConfig,log:(event:Reco
   signal.throwIfAborted();
   // Summaries retain all sampled frames; synthesis also sees the unabridged ASR.
   const output=await inference.classify(claim,{post:claim.input,media:notes,transcripts:extracted.map(m=>m.transcript)},claim.media.length===1&&!notes.length?extracted[0].frames:[],signal);
-  return {...output.output,media:extracted.map(m=>m.coverage),model:'deepseek/deepseek-v4.1-flash-1017',usage,elapsedMs:Date.now()-start};
+  return {...output.output,media:extracted.map(m=>m.coverage),model:'deepseek/deepseek-v4.1-flash-1214',usage,elapsedMs:Date.now()-start};
  };
 }

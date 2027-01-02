@@ -15,7 +15,7 @@ import {verifiedAdministrativeCityNames,addressComponents,belgianMunicipalityAli
 export type PlacePrecisionOutcome = "EXACT" | "PROBABLE" | "APPROXIMATE" | "UNKNOWN";
 
 export type ScoringInput = {
-  candidate: Pick<PlaceCandidate, "name" | "address" | "city" | "region" | "country" | "category" | "confidence" | "inferredFields">;
+  candidate: Pick<PlaceCandidate, "name" | "address" | "city" | "region" | "country" | "category" | "confidence" | "inferredFields"> & Partial<Pick<PlaceCandidate, "evidence">>;
   resolved: ResolvedPlaceCandidate;
 };
 
@@ -402,6 +402,20 @@ export function entityNamesAgree(left: string, right: string): boolean {
   return x.core.length>=3&&x.core===y.core&&!descriptors[x.core];
 }
 
+// A sign can extend the venue name used in the caption and POI catalog.
+// Require both forms independently. A prefix of the sign alone is insufficient.
+function captionAndSignAgree(candidate: ScoringInput["candidate"], providerName: string): boolean {
+  if (!candidate.evidence || !candidate.name || candidate.category !== 'restaurant' || candidate.address) return false;
+  const short = foldForSearch(providerName);
+  const full = foldForSearch(candidate.name);
+  if (short.split(' ').length < 3 || !full.startsWith(short + ' & ')) return false;
+  const sign = candidate.evidence.some(e => e.type === 'VIDEO_OCR' &&
+    (' ' + foldForSearch(e.excerpt)).endsWith(' ' + full));
+  return sign && candidate.evidence.some(e => e.type === 'CAPTION' &&
+    foldForSearch(e.excerpt).split(/[.!?]/u).slice(0,-1)
+      .some(sentence => (' ' + sentence.trim()).endsWith(' ' + short)));
+}
+
 export function scoreResolvedCandidate({ candidate, resolved }: ScoringInput): ScoredResolution {
   const reasons: string[] = [];
   if(resolved.category?.startsWith('public_transport')&&
@@ -449,12 +463,15 @@ export function scoreResolvedCandidate({ candidate, resolved }: ScoringInput): S
       (contextualName && contextualName !== candidate.name && entityNamesAgree(contextualName, name)));
   const qualifiedSight=!literalName&&isNamedSight(candidate)&&resultKind.kind==='specific'&&
     entityNames.some(name=>sightNameAgrees(candidate.name!,name,resolved));
-  const nameMatch = literalName || qualifiedSight ? 1 : 0;
+  const country = countryAgreement(candidate.country, resolved);
+  const signedVenue = !literalName && city.match && country.match &&
+    resolved.providerResultType === 'amenity' && resolved.category === 'catering.restaurant' && resolved.providerName &&
+    captionAndSignAgree(candidate, resolved.providerName);
+  const nameMatch = literalName || qualifiedSight || signedVenue ? 1 : 0;
   if (nameMatch) reasons.push("name_match");
-  if (qualifiedSight) reasons.push('provider_name_qualified');
+  if (qualifiedSight || signedVenue) reasons.push('provider_name_qualified');
   if(nameMatch&&candidate.name&&!entityNamesAgree(candidate.name,entityName))reasons.push('provider_name_alias');
 
-  const country = countryAgreement(candidate.country, resolved);
   const region = fieldAgreement(candidate.region, resolved.region);
   if (city.match) reasons.push("city_match");
   if (country.match) reasons.push("country_match");
